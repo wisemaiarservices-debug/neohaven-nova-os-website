@@ -59,7 +59,7 @@ function Status({ children, kind = "good" }: { children: ReactNode; kind?: "good
 export default function Dashboard() {
   const [active, setActive] = useState<ModuleKey>("overview");
   const [mobileNav, setMobileNav] = useState(false);
-  const [apiUrl, setApiUrl] = useState(import.meta.env.VITE_NOVA_API_URL || "");
+  const [apiUrl, setApiUrl] = useState(import.meta.env.VITE_NOVA_API_URL || "https://nova-core-api.neohaven.workers.dev");
   const [apiRegistry, setApiRegistry] = useState<RegisteredApi[]>([]);
   const [moduleApiStatus, setModuleApiStatus] = useState<Record<string, "checking" | "online" | "offline">>({});
   const [apiState, setApiState] = useState<"unconfigured" | "checking" | "online" | "offline">("unconfigured");
@@ -112,15 +112,24 @@ export default function Dashboard() {
   useEffect(() => {
     if (!apiUrl) return;
     let cancelled = false;
-    setApiState("checking");
-    fetch(`${apiUrl.replace(/\/$/, "")}/health`)
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`API returned HTTP ${r.status}`);
-        return r.json();
-      })
-      .then(() => { if (!cancelled) { setApiState("online"); setApiMessage("NOVA API health endpoint responded successfully."); } })
-      .catch((e) => { if (!cancelled) { setApiState("offline"); setApiMessage(e.message || "Unable to reach NOVA API."); } });
-    return () => { cancelled = true; };
+    const refreshCore = () => {
+      setApiState("checking");
+      fetch(`${apiUrl.replace(/\/$/, "")}/health`, { cache: "no-store" })
+        .then(async (r) => {
+          if (!r.ok) throw new Error(`API returned HTTP ${r.status}`);
+          return r.json();
+        })
+        .then((payload) => {
+          if (!cancelled) {
+            setApiState(payload?.status === "ok" ? "online" : "offline");
+            setApiMessage(payload?.status === "ok" ? "NOVA Core health endpoint responded successfully." : "NOVA Core returned an unexpected health response.");
+          }
+        })
+        .catch((e) => { if (!cancelled) { setApiState("offline"); setApiMessage(e.message || "Unable to reach NOVA Core."); } });
+    };
+    refreshCore();
+    const interval = setInterval(refreshCore, 60_000);
+    return () => { cancelled = true; clearInterval(interval); };
   }, [apiUrl]);
 
   const chartValues = useMemo(() => [28, 31, 29, 35, 33, 39, 36, 42, 40, 46, 44, 49], []);
