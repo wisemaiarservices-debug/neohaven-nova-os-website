@@ -59,7 +59,7 @@ function Status({ children, kind = "good" }: { children: ReactNode; kind?: "good
 export default function Dashboard() {
   const [active, setActive] = useState<ModuleKey>("overview");
   const [mobileNav, setMobileNav] = useState(false);
-  const [apiUrl, setApiUrl] = useState(import.meta.env.VITE_NOVA_API_URL || "");
+  const [apiUrl, setApiUrl] = useState(import.meta.env.VITE_NOVA_API_URL || "https://neohaven.workers.dev");
   const [apiRegistry, setApiRegistry] = useState<RegisteredApi[]>([]);
   const [moduleApiStatus, setModuleApiStatus] = useState<Record<string, "checking" | "online" | "offline">>({});
   const [apiState, setApiState] = useState<"unconfigured" | "checking" | "online" | "offline">("unconfigured");
